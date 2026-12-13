@@ -999,6 +999,11 @@ export default class PQueue<QueueType extends Queue<RunFunction, EnqueueOptionsT
 	Await it before you add a task, to keep the queue from growing beyond a size. It counts only waiting tasks, not running tasks.
 	*/
 	async onSizeLessThan(limit: number): Promise<void> {
+		// `queue.size` is never negative, so a limit of `0` or less, or `NaN`, can never be satisfied and the promise would never settle.
+		if (!(typeof limit === 'number' && limit > 0)) {
+			throw new TypeError(`Expected \`limit\` to be a number greater than 0, got \`${String(limit)}\` (${typeof limit})`);
+		}
+
 		// Instantly resolve if the size is already below the limit.
 		if (this.#queue.size < limit) {
 			return;

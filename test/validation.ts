@@ -447,3 +447,23 @@ test('constructor options that are `undefined` use their defaults', async () => 
 	assert.equal(createQueue().concurrency, Infinity);
 	assert.equal(createQueue({concurrency: 2}).concurrency, 2);
 });
+
+test('onSizeLessThan rejects a limit that can never be satisfied', async () => {
+	const queue = new PQueue();
+	const expectedError = {
+		name: 'TypeError',
+		message: /Expected `limit` to be a number greater than 0/v,
+	};
+
+	// `queue.size` is never negative, so these would otherwise return a promise that never settles, even on an empty queue.
+	await assert.rejects(queue.onSizeLessThan(0), expectedError);
+	await assert.rejects(queue.onSizeLessThan(-1), expectedError);
+	await assert.rejects(queue.onSizeLessThan(NaN), expectedError);
+	// @ts-expect-error Testing
+	await assert.rejects(queue.onSizeLessThan('1'), expectedError);
+
+	// A limit the size can drop below still works, including a fraction and `Infinity`.
+	await queue.onSizeLessThan(1);
+	await queue.onSizeLessThan(0.5);
+	await queue.onSizeLessThan(Infinity);
+});
